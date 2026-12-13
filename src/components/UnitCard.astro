@@ -1,0 +1,27 @@
+---
+import { money, beds } from '../data/projects';
+const { unit, project, r = './' } = Astro.props;
+const cls = { Available: 'av', Reserved: 'rs', Sold: 'sd' }[unit.status];
+---
+<a class="ucard" href={`${r}projects/${project.slug}.html#units`} data-p={project.slug} data-t={unit.type} data-b={unit.beds} data-price={unit.price} data-s={unit.status}>
+  <div class="uimg"><img src={r + project.img} alt={`${project.name}, ${unit.type.toLowerCase()} ${unit.id}`} loading="lazy" width="570" height="300" /><span class="note">{project.imgNote}</span></div>
+  <div class="ubody">
+    <div class="urow"><strong class="price">{money(unit.price)}</strong><span class={'tag ' + cls}>{unit.status}</span></div>
+    <div class="ufacts">{beds(unit.beds)} · {unit.area} m²{unit.floor ? ` · floor ${unit.floor}` : ''}</div>
+    <div class="uname">{project.name}, unit {unit.id}</div>
+    <div class="umeta">{project.area} · ready {project.completion}</div>
+  </div>
+</a>
+<style>
+.ucard{display:flex;flex-direction:column;text-decoration:none;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;transition:box-shadow .2s}
+.ucard:hover{box-shadow:0 8px 28px rgba(0,0,0,.08)}
+.uimg{position:relative;aspect-ratio:16/10;background:var(--sand)}
+.uimg img{width:100%;height:100%;object-fit:cover}
+.note{position:absolute;left:10px;bottom:10px;font-size:12px;background:rgba(17,19,18,.7);color:#fff;padding:2px 8px;border-radius:4px}
+.ubody{padding:16px 16px 18px;display:grid;gap:4px}
+.urow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.price{font-size:22px;font-weight:700}
+.ufacts{font-weight:500}
+.uname{color:var(--mute);font-size:15px}
+.umeta{color:var(--mute);font-size:14px}
+</style>

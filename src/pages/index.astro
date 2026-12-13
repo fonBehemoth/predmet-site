@@ -1,0 +1,225 @@
+---
+import Base from '../layouts/Base.astro';
+import UnitCard from '../components/UnitCard.astro';
+import { projects, money, left } from '../data/projects';
+const all = projects.flatMap((p) => p.units.map((u) => ({ u, p })));
+const total = projects.reduce((s, p) => s + p.unitsTotal, 0);
+const minPrice = Math.min(...projects.map((p) => p.priceFrom));
+const steps = [
+  ['Choose a unit', 'Pick from live availability or ask for the full price list in WhatsApp. Video tour of the site on request.'],
+  ['Reserve', 'A refundable deposit holds the unit and price for 14 days while your lawyer checks the documents.'],
+  ['Sign with a notary', 'Leasehold agreement signed before an Indonesian notary (PPAT), in person or by power of attorney.'],
+  ['Pay in stages', 'Interest-free instalments tied to construction milestones. Monthly photo and video reports.'],
+  ['Handover and rental', 'Furnished keys-ready unit. Predmet Management lists it on Airbnb and Booking and pays out monthly.'],
+];
+const team = [
+  ['Architecture', 'Our bureau designs every project for rental first: layouts, storage, service routes.'],
+  ['Construction', 'Own crews and site management, no general contractor margin.'],
+  ['Furniture', 'Interiors made at our own factory, so fit-out is in the price and on schedule.'],
+  ['Management', 'One team runs the rental after handover, the same one that built it.'],
+];
+---
+<Base title="Predmet: villas and apartments in Bali" desc="Villas and apartments in Bali from the developer. Live prices, payment plans and rental returns.">
+<section class="hero">
+  <img class="hero-img" src="img/hero.jpg" alt="Predmet Cemagi on the ocean coast at dusk" width="1530" height="762" fetchpriority="high" />
+  <div class="wrap hero-in">
+    <h1>Villas and apartments in Bali, built and managed by one team</h1>
+    <p class="hero-sub">From {money(minPrice)}. Interest-free payment plan during construction, rental management after handover.</p>
+    <form class="search" id="search">
+      <label>Project<select id="sP"><option value="">All projects</option>{projects.map((p) => <option value={p.slug}>{p.name}</option>)}</select></label>
+      <label>Type<select id="sT"><option value="">Any</option><option>Apartment</option><option>Villa</option></select></label>
+      <label>Bedrooms<select id="sB"><option value="">Any</option><option value="0">Studio</option><option value="1">1</option><option value="2">2</option><option value="3">3+</option></select></label>
+      <label>Budget up to<select id="sM"><option value="">Any</option><option value="150000">$150,000</option><option value="250000">$250,000</option><option value="350000">$350,000</option><option value="500000">$500,000</option></select></label>
+      <button class="btn" type="submit">Show units</button>
+    </form>
+  </div>
+</section>
+
+<div class="facts wrap">
+  <div><b>{projects.length}</b><span>projects in sale</span></div>
+  <div><b>{total}</b><span>units in total</span></div>
+  <div><b>{all.filter((x) => x.u.status === 'Available').length}</b><span>available now</span></div>
+  <div><b>0%</b><span>instalments, up to 12 months</span></div>
+</div>
+
+<section id="projects">
+  <div class="wrap">
+    <div class="head"><div><h2>Projects</h2><p class="lead">Three locations, one standard of construction and management.</p></div></div>
+    <div class="pgrid">
+      {projects.map((p) => (
+        <a class="pcard" href={`projects/${p.slug}.html`}>
+          <div class="pimg"><img src={p.img} alt={p.name} loading="lazy" width="570" height="300" /><span class="tag">{p.stage}</span></div>
+          <div class="pbody">
+            <h3>{p.name}</h3>
+            <p class="pk">{p.kind} · {p.area}</p>
+            <dl>
+              <div><dt>From</dt><dd>{money(p.priceFrom)}</dd></div>
+              <div><dt>Ready</dt><dd>{p.completion}</dd></div>
+              <div><dt>Available</dt><dd>{left(p)} of {p.unitsTotal}</dd></div>
+              <div><dt>Est. yield</dt><dd>{p.yieldEst}</dd></div>
+            </dl>
+            <div class="prog"><span style={`width:${p.progress}%`}></span></div>
+            <p class="pk">Construction {p.progress}% complete</p>
+          </div>
+        </a>
+      ))}
+    </div>
+  </div>
+</section>
+
+<section id="units" class="alt">
+  <div class="wrap">
+    <div class="head"><div><h2>Available units</h2><p class="lead" id="count"></p></div>
+      <div class="chips" id="chips">
+        <button type="button" data-f="" class="on">All</button>
+        <button type="button" data-f="Available">Available only</button>
+      </div>
+    </div>
+    <div class="ugrid" id="ugrid">{all.map(({ u, p }) => <UnitCard unit={u} project={p} />)}</div>
+    <p class="empty" id="empty" hidden>No units match. <button type="button" id="reset">Reset filters</button></p>
+  </div>
+</section>
+
+<section id="invest">
+  <div class="wrap calc">
+    <div>
+      <h2>What a unit earns</h2>
+      <p class="lead">Estimate with your own assumptions. Defaults are sample figures; we'll replace them with actual results from our rented properties and links to their Airbnb and Booking listings.</p>
+      <div class="sliders">
+        <label>Unit price <output id="oP"></output><input id="cP" type="range" min="100000" max="500000" step="5000" value="150000" /></label>
+        <label>Nightly rate <output id="oA"></output><input id="cA" type="range" min="60" max="400" step="5" value="120" /></label>
+        <label>Occupancy <output id="oO"></output><input id="cO" type="range" min="40" max="90" step="1" value="70" /></label>
+        <label>Management and costs <output id="oM"></output><input id="cM" type="range" min="20" max="45" step="1" value="35" /></label>
+      </div>
+    </div>
+    <div class="res">
+      <p>Net income a year</p>
+      <b id="rI"></b>
+      <p>Net yield</p>
+      <b id="rY"></b>
+      <p>Payback</p>
+      <b id="rB"></b>
+      <small>Estimate, not a guarantee. Before taxes. Costs include management fee, OTA commissions, utilities and maintenance.</small>
+    </div>
+  </div>
+</section>
+
+<section id="buying" class="alt">
+  <div class="wrap">
+    <div class="head"><div><h2>How buying works</h2><p class="lead">Foreigners buy on leasehold in their own name. Freehold is possible through a PT PMA company; we'll explain both on a call.</p></div></div>
+    <ol class="steps">{steps.map(([t, d]) => <li><h3>{t}</h3><p>{d}</p></li>)}</ol>
+  </div>
+</section>
+
+<section id="about">
+  <div class="wrap">
+    <div class="head"><div><h2>One team from land to rental</h2><p class="lead">We design, build, furnish and manage. Fewer handoffs means fewer delays and a rental you can audit.</p></div></div>
+    <div class="team">{team.map(([t, d]) => <div><h3>{t}</h3><p>{d}</p></div>)}</div>
+    <div class="trust">
+      <div><span>Legal entity</span><b>PT … (PT PMA)</b></div>
+      <div><span>Business ID (NIB)</span><b>to fill in</b></div>
+      <div><span>Building permits</span><b>PBG / SLF numbers</b></div>
+      <div><span>Airbnb rating</span><b>score, reviews, link</b></div>
+    </div>
+    <p class="pk">These four fields stay blank until we have the documents: we don't publish a claim we can't link to.</p>
+  </div>
+</section>
+</Base>
+
+<style>
+.hero{position:relative;padding:0;min-height:min(78vh,720px);display:flex;align-items:flex-end;color:#fff;background:#1c2a30}
+.hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 30%,rgba(0,0,0,.6))}
+.hero-in{position:relative;z-index:1;padding-top:120px;padding-bottom:40px;width:100%}
+.hero h1{font-size:clamp(34px,5vw,60px);max-width:900px;line-height:1.04}
+.hero-sub{font-size:clamp(17px,1.6vw,20px);max-width:640px;margin:16px 0 28px;color:#eef1ef}
+.search{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:12px;background:#fff;color:var(--ink);padding:14px;border-radius:12px;align-items:end}
+.search label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.search select{min-height:48px;border:1px solid var(--line);border-radius:8px;padding:0 12px;font:inherit;font-size:16px;color:var(--ink);background:#fff}
+.search .btn{min-height:48px}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;padding-top:36px;padding-bottom:36px;border-bottom:1px solid var(--line)}
+.facts b{display:block;font-size:clamp(28px,3vw,40px);font-weight:600}
+.facts span{color:var(--mute);font-size:15px}
+.alt{background:var(--sand)}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.pcard{text-decoration:none;display:flex;flex-direction:column;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.pcard:hover h3{text-decoration:underline}
+.pimg{position:relative;aspect-ratio:4/3}
+.pimg img{width:100%;height:100%;object-fit:cover}
+.pimg .tag{position:absolute;left:12px;top:12px;background:#fff}
+.pbody{padding:20px;display:grid;gap:10px}
+.pk{color:var(--mute);font-size:15px;margin:0}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:6px 0}
+dt{font-size:13px;color:var(--mute)}dd{margin:0;font-weight:600;font-size:18px}
+.prog{height:6px;background:var(--sand);border-radius:6px;overflow:hidden}
+.prog span{display:block;height:100%;background:var(--acc)}
+.ugrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
+.chips{display:flex;gap:8px}
+.chips button,#reset{min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--ink);background:transparent;font:inherit;font-size:15px;cursor:pointer}
+.chips button.on{background:var(--ink);color:#fff}
+.empty{font-size:18px}
+.calc{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:48px;align-items:start}
+.sliders{display:grid;gap:22px;margin-top:28px}
+.sliders label{display:grid;grid-template-columns:1fr auto;gap:8px;font-weight:500}
+.sliders output{font-weight:700}
+.sliders input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px}
+.res{background:var(--acc);color:#fff;border-radius:14px;padding:32px;display:grid;gap:2px}
+.res p{margin:12px 0 0;color:#cfe0d7;font-size:15px}
+.res b{font-size:clamp(30px,3.4vw,44px);font-weight:600}
+.res small{margin-top:18px;color:#cfe0d7;font-size:13px;line-height:1.45}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;counter-reset:s}
+.steps li{counter-increment:s;background:#fff;border-radius:12px;padding:22px}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--acc);color:#fff;font-weight:600;margin-bottom:14px}
+.steps p,.team p{color:var(--mute);font-size:15px;margin:8px 0 0}
+.team{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin-bottom:36px}
+.team>div{border-top:2px solid var(--ink);padding-top:16px}
+.trust{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.trust div{border:1px dashed #b9b5ab;border-radius:10px;padding:16px;display:grid;gap:4px}
+.trust span{font-size:13px;color:var(--mute)}
+@media(max-width:960px){
+ .search{grid-template-columns:1fr 1fr}.search .btn{grid-column:1/-1}
+ .facts,.team,.trust{grid-template-columns:1fr 1fr}
+ .pgrid{grid-template-columns:minmax(0,1fr)}
+ .calc{grid-template-columns:minmax(0,1fr)}
+ .steps{grid-template-columns:minmax(0,1fr)}
+ .hero-in{padding-top:80px}
+}
+</style>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const cards = [...document.querySelectorAll('.ucard')];
+  let onlyAv = false;
+  const apply = () => {
+    const p = $('sP').value, t = $('sT').value, b = $('sB').value, m = +$('sM').value || Infinity;
+    let n = 0;
+    for (const c of cards) {
+      const d = c.dataset;
+      const ok = (!p || d.p === p) && (!t || d.t === t) && (b === '' || (b === '3' ? +d.b >= 3 : d.b === b)) && +d.price <= m && (!onlyAv || d.s === 'Available');
+      c.hidden = !ok; if (ok) n++;
+    }
+    $('count').textContent = `${n} ${n === 1 ? 'unit' : 'units'} shown. Prices are per unit, furnished.`;
+    $('empty').hidden = n > 0;
+  };
+  $('search').addEventListener('submit', (e) => { e.preventDefault(); apply(); $('units').scrollIntoView(); });
+  for (const s of document.querySelectorAll('#search select')) s.addEventListener('change', apply);
+  $('chips').addEventListener('click', (e) => {
+    const btn = e.target.closest('button'); if (!btn) return;
+    for (const x of $('chips').children) x.classList.toggle('on', x === btn);
+    onlyAv = btn.dataset.f === 'Available'; apply();
+  });
+  $('reset').addEventListener('click', () => { for (const s of document.querySelectorAll('#search select')) s.value = ''; apply(); });
+  apply();
+
+  const fmt = (n) => '$' + Math.round(n).toLocaleString('en-US');
+  const calc = () => {
+    const P = +$('cP').value, A = +$('cA').value, O = +$('cO').value, M = +$('cM').value;
+    $('oP').textContent = fmt(P); $('oA').textContent = fmt(A); $('oO').textContent = O + '%'; $('oM').textContent = M + '%';
+    const net = A * 365 * O / 100 * (1 - M / 100);
+    $('rI').textContent = fmt(net); $('rY').textContent = (net / P * 100).toFixed(1) + '%';
+    $('rB').textContent = (P / net).toFixed(1) + ' years';
+  };
+  for (const i of document.querySelectorAll('.sliders input')) i.addEventListener('input', calc);
+  calc();
+}
+</script>

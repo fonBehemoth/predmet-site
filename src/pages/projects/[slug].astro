@@ -1,0 +1,192 @@
+---
+import Base from '../../layouts/Base.astro';
+import { projects, money, beds, left } from '../../data/projects';
+export function getStaticPaths() {
+  return projects.map((p) => ({ params: { slug: p.slug }, props: { p } }));
+}
+const { p } = Astro.props;
+const r = '../';
+const plan = [['On signing', 30], ['Structure complete', 30], ['Finishing', 30], ['Handover', 10]];
+const stages = [['Permits', 100], ['Foundation', 100], ['Structure', p.progress >= 45 ? 100 : 20], ['Finishing', p.progress >= 60 ? 30 : 0], ['Furnishing', 0], ['Handover', 0]];
+const others = projects.filter((x) => x.slug !== p.slug);
+const facts = [['Type', p.kind], ['Location', p.area], ['Completion', p.completion], ['Ownership', p.ownership], ['Units', `${left(p)} available of ${p.unitsTotal}`], ['Stage', p.stage]];
+const firstAv = p.units.find((u) => u.status === 'Available') ?? p.units[0];
+---
+<Base title={`${p.name}: prices and availability`} depth={1} desc={p.summary}>
+<div class="wrap crumbs"><a href={r + 'index.html'}>Home</a> / <a href={r + 'index.html#projects'}>Projects</a> / {p.name}</div>
+
+<div class="wrap gal" id="gal" tabindex="0" aria-label="Gallery">
+  <figure><img src={r + p.img} alt={`${p.name}, exterior`} width="570" height="300" fetchpriority="high" /><figcaption>{p.imgNote}</figcaption></figure>
+  {p.slug === 'cemagi' && <figure><img src={r + 'img/hero.jpg'} alt="Coastline next to the site" loading="lazy" /><figcaption>Photo, drone</figcaption></figure>}
+  <figure class="ph"><div>Interior photo<br />to add</div><figcaption>Photo</figcaption></figure>
+  <figure class="ph"><div>Floor plans<br />to add</div><figcaption>Plan</figcaption></figure>
+  <figure class="ph"><div>Construction site,<br />this month</div><figcaption>Photo</figcaption></figure>
+</div>
+<div class="wrap galnav"><button type="button" id="gPrev" aria-label="Previous photo">←</button><button type="button" id="gNext" aria-label="Next photo">→</button></div>
+
+<div class="wrap main">
+  <article>
+    <span class="tag">{p.stage}</span>
+    <h1>{p.name}</h1>
+    <p class="sub">{p.kind} · {p.area}</p>
+    <dl class="facts">{facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+    <p class="about">{p.summary}</p>
+
+    <section id="units">
+      <div class="h"><h2>Units and prices</h2>
+        <div class="chips" id="chips"><button type="button" class="on" data-f="">All</button><button type="button" data-f="Available">Available</button></div>
+      </div>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Unit</th><th>Layout</th><th>Area</th><th>Floor</th><th>Price</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            {p.units.map((u) => (
+              <tr data-s={u.status}>
+                <td>{u.id}</td><td>{beds(u.beds)}</td><td>{u.area} m²</td><td>{u.floor ?? '—'}</td>
+                <td><b>{money(u.price)}</b></td>
+                <td><span class={'tag ' + ({ Available: 'av', Reserved: 'rs', Sold: 'sd' } as any)[u.status]}>{u.status}</span></td>
+                <td>{u.status === 'Available' ? <a class="lnk" href="#contact" data-u={u.id}>Request</a> : ''}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Prices include furniture and fit-out. Updated from the sales system daily.</p>
+    </section>
+
+    <section>
+      <h2>Payment plan</h2>
+      <p class="note">Interest-free, tied to construction milestones. Example for unit {firstAv.id}, {money(firstAv.price)}.</p>
+      <div class="plan">{plan.map(([t, pc]) => <div style={`flex:${pc}`}><b>{pc}%</b><span>{money(firstAv.price * (pc as number) / 100)}</span><small>{t}</small></div>)}</div>
+    </section>
+
+    <section>
+      <h2>Construction progress</h2>
+      <p class="note">{p.progress}% complete. Photo report every month in the gallery and in WhatsApp.</p>
+      <ol class="stages">{stages.map(([t, v]) => <li class={v === 100 ? 'done' : (v as number) > 0 ? 'now' : ''}><span style={`--v:${v}%`}></span>{t}</li>)}</ol>
+    </section>
+
+    <section>
+      <h2>Rental returns</h2>
+      <div class="ret">
+        <div><span>Nightly rate</span><b>{money(p.adr)}</b></div>
+        <div><span>Occupancy</span><b>{p.occupancy}%</b></div>
+        <div><span>Est. net yield</span><b>{p.yieldEst}</b></div>
+      </div>
+      <p class="note">Estimate based on comparable units managed by Predmet. <a href={r + 'index.html#invest'}>Try your own numbers</a>.</p>
+    </section>
+
+    <section>
+      <h2>Documents</h2>
+      <ul class="docs">
+        <li>Land certificate (SHM / HGB) <span>on request</span></li>
+        <li>Building permit (PBG) <span>on request</span></li>
+        <li>Leasehold agreement template <span>on request</span></li>
+        <li>Company registration, PT PMA <span>on request</span></li>
+      </ul>
+    </section>
+  </article>
+
+  <aside class="side">
+    <div class="box">
+      <span class="from">From</span>
+      <b class="big">{money(p.priceFrom)}</b>
+      <p>{left(p)} of {p.unitsTotal} units available · ready {p.completion}</p>
+      <a class="btn" href="#contact">Get price list in WhatsApp</a>
+      <a class="btn ghost" href="#contact">Book a video tour</a>
+      <small>Sales manager replies within 15 minutes, 9:00–21:00 Bali time.</small>
+    </div>
+  </aside>
+</div>
+
+<section class="more">
+  <div class="wrap">
+    <h2>Other projects</h2>
+    <div class="og">{others.map((o) => (
+      <a href={`${o.slug}.html`}><img src={r + o.img} alt={o.name} loading="lazy" /><div><h3>{o.name}</h3><p>{o.area} · from {money(o.priceFrom)}</p></div></a>
+    ))}</div>
+  </div>
+</section>
+</Base>
+
+<style>
+.crumbs{padding-top:18px;font-size:14px;color:var(--mute)}
+.crumbs a{text-decoration:none}
+.gal{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:14px;padding-bottom:4px;scrollbar-width:thin}
+.gal figure{flex:0 0 min(78%,760px);margin:0;position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;scroll-snap-align:start;background:var(--sand)}
+.gal img{width:100%;height:100%;object-fit:cover}
+.gal figcaption{position:absolute;left:12px;bottom:12px;font-size:12px;background:rgba(17,19,18,.7);color:#fff;padding:2px 8px;border-radius:4px}
+.ph div{height:100%;display:grid;place-items:center;text-align:center;color:var(--mute);border:1px dashed #b9b5ab;border-radius:12px}
+.galnav{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+.galnav button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:18px;cursor:pointer}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:48px;align-items:start;margin-top:16px}
+.main h1{font-size:clamp(34px,4vw,52px);margin-top:12px}
+.sub{color:var(--mute);margin:8px 0 24px;font-size:18px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 24px;padding:22px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0}
+dt{font-size:13px;color:var(--mute)}dd{margin:2px 0 0;font-weight:600}
+.about{font-size:19px;max-width:680px;margin:28px 0 0}
+.main section{padding:52px 0 0}
+.main h2{font-size:clamp(26px,2.6vw,34px);margin-bottom:14px}
+.h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.h h2{margin:0}
+.chips{display:flex;gap:8px}
+.chips button{min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--ink);background:transparent;font:inherit;font-size:15px;cursor:pointer}
+.chips button.on{background:var(--ink);color:#fff}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:500;padding:10px 8px;border-bottom:1px solid var(--line)}
+td{padding:14px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr[data-s=Sold] td{color:#9a9a9a}
+.lnk{color:var(--acc);font-weight:600;display:inline-block;padding:10px 0}
+.note{color:var(--mute);font-size:15px;margin:10px 0 0}
+.plan{display:flex;gap:6px;margin-top:18px}
+.plan div{background:var(--sand);border-top:4px solid var(--acc);padding:14px 12px;display:grid;gap:2px;border-radius:0 0 8px 8px}
+.plan b{font-size:22px}.plan span{font-weight:500}.plan small{color:var(--mute);font-size:13px}
+.stages{list-style:none;padding:0;margin:18px 0 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;font-size:14px}
+.stages li{color:var(--mute)}
+.stages span{display:block;height:8px;border-radius:4px;margin-bottom:8px;background:linear-gradient(90deg,var(--acc) var(--v),var(--line) var(--v))}
+.stages li.done,.stages li.now{color:var(--ink);font-weight:500}
+.ret{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ret div{background:var(--sand);border-radius:10px;padding:18px}
+.ret span{font-size:13px;color:var(--mute);display:block}.ret b{font-size:30px;font-weight:600}
+.docs{list-style:none;padding:0;margin:0}
+.docs li{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.docs span{color:var(--mute);font-size:15px}
+.side{position:sticky;top:96px}
+.box{border:1px solid var(--line);border-radius:14px;padding:24px;display:grid;gap:10px;box-shadow:0 8px 28px rgba(0,0,0,.05)}
+.from{font-size:14px;color:var(--mute)}
+.big{font-size:40px;font-weight:700;line-height:1}
+.box p{margin:0 0 6px;color:var(--mute);font-size:15px}
+.box small{color:var(--mute);font-size:13px}
+.more{background:var(--sand);margin-top:72px}
+.more h2{margin-bottom:24px}
+.og{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.og a{display:grid;grid-template-columns:160px minmax(0,1fr);gap:16px;align-items:center;background:#fff;border-radius:12px;overflow:hidden;text-decoration:none}
+.og img{height:110px;width:100%;object-fit:cover}
+.og p{margin:4px 0 0;color:var(--mute);font-size:15px}
+@media(max-width:960px){
+ .main{grid-template-columns:minmax(0,1fr)}
+ .side{position:static}
+ th:nth-child(4),td:nth-child(4){display:none}
+ .facts,.ret{grid-template-columns:1fr 1fr}
+ .stages{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:14px}
+ .og{grid-template-columns:minmax(0,1fr)}
+ .gal figure{flex-basis:88%}
+}
+</style>
+<script>
+{
+  const gal = document.getElementById('gal');
+  const step = (d) => { const f = gal.querySelector('figure'); gal.scrollBy({ left: d * (f.clientWidth + 12), behavior: 'smooth' }); };
+  document.getElementById('gPrev').addEventListener('click', () => step(-1));
+  document.getElementById('gNext').addEventListener('click', () => step(1));
+  gal.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
+  const chips = document.getElementById('chips');
+  chips.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    for (const x of chips.children) x.classList.toggle('on', x === b);
+    for (const tr of document.querySelectorAll('tbody tr')) tr.hidden = b.dataset.f && tr.dataset.s !== b.dataset.f;
+  });
+  for (const a of document.querySelectorAll('.lnk')) a.addEventListener('click', () => { const i = document.getElementById('wa'); setTimeout(() => i?.focus(), 400); });
+}
+</script>
